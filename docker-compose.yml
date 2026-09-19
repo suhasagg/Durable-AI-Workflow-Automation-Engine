@@ -1,0 +1,56 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: workflow
+      POSTGRES_PASSWORD: workflow
+      POSTGRES_DB: workflow
+    ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U workflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  temporal:
+    image: temporalio/auto-setup:1.28
+    environment:
+      DB: postgres12
+      DB_PORT: 5432
+      POSTGRES_USER: workflow
+      POSTGRES_PWD: workflow
+      POSTGRES_SEEDS: postgres
+    ports: ["7233:7233"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  temporal-ui:
+    image: temporalio/ui:2.42.1
+    environment:
+      TEMPORAL_ADDRESS: temporal:7233
+    ports: ["8088:8080"]
+    depends_on: [temporal]
+
+  java-actions:
+    build: ./java-actions
+    ports: ["8081:8081"]
+
+  python-worker:
+    build: ./python-engine
+    command: ["python","-m","app.worker"]
+    env_file: .env
+    environment:
+      TEMPORAL_ADDRESS: temporal:7233
+      JAVA_ACTION_URL: http://java-actions:8081
+    depends_on: [temporal,java-actions]
+
+  python-api:
+    build: ./python-engine
+    command: ["uvicorn","app.api:app","--host","0.0.0.0","--port","8000"]
+    env_file: .env
+    environment:
+      TEMPORAL_ADDRESS: temporal:7233
+      JAVA_ACTION_URL: http://java-actions:8081
+    ports: ["8000:8000"]
+    depends_on: [temporal]

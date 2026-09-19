@@ -1,0 +1,13 @@
+[
+  {
+    "request": "Look up customer CUST-1001 and send a confirmation email.",
+    "expected_actions": [
+      "get_customer",
+      "send_email"
+    ]
+  },
+  {
+    "request": "Create a critical ticket and update the customer note.",
+    "expected_approval": true
+  }
+]
