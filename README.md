@@ -2608,3 +2608,83 @@ Independent proposed adaptations; no claim of live Microsoft integration, intern
 **Expected outputs, failure handling and validation:** No production Azure SLA claim; require durable state/effect invariants on tested fixtures.
 
 References: [Azure architecture center](https://learn.microsoft.com/en-us/azure/architecture/) · [Microsoft Graph](https://learn.microsoft.com/en-us/graph/overview) · [Foundry Agent Service](https://learn.microsoft.com/en-us/azure/foundry/agents/overview).
+
+## Netflix engineering — repository-specific visual gallery
+
+**Durable media processing and editorial workflows.** Reuse documented workflow/activity separation, deterministic orchestration, approvals, signals, retries, compensation and MCP action plane. Separate probabilistic planning from media-job state.
+
+Independent proposed adaptations inspired by public engineering writing; no private Netflix access, deployed integration, certification or measured results. Examples use fictional or appropriately licensed data.
+
+### 01. Media workflow compilation and execution
+
+![Durable-AI-Workflow-Automation-Engine: Media workflow compilation and execution](docs/graphics/netflix/01-media-workflow-compilation-and-execution.svg)
+
+**Concept and step-by-step architecture:** Validate asset version and typed dependencies before dispatch. Schedule activities independently of model reasoning and advance only from durable outcomes.
+
+**Diagram reading guide:** Asset manifest → Validated workflow definition; Validated workflow definition → Schedule typed activities; Schedule typed activities → Commit activity outcomes; Commit activity outcomes → Delivery state. Arrows represent proposed processing dependencies; conditions and joins follow the workflow above.
+
+**How to adapt the current repository:** Reuse documented workflow/activity and plan validation architecture; add media processing task types and artifact references, implement missing adapters separately.
+
+**Expected outputs, failure handling and validation:** Crash after dispatch must not imply completion; test durable replay.
+
+### 02. Parallel encoding job barrier
+
+![Durable-AI-Workflow-Automation-Engine: Parallel encoding job barrier](docs/graphics/netflix/02-parallel-encoding-job-barrier.svg)
+
+**Concept and step-by-step architecture:** Dispatch independent activities on pinned master, wait for required outputs and verify codecs, time alignment and manifest before packaging.
+
+**Diagram reading guide:** Master digest → Video rendition activity; Master digest → Audio activity; Master digest → Subtitle activity; Video rendition activity → Package validation; Audio activity → Package validation; Subtitle activity → Package validation. Arrows represent proposed processing dependencies; conditions and joins follow the workflow above.
+
+**How to adapt the current repository:** Extend activity schema with rendition, audio and subtitle contracts; retain existing join semantics and provider-neutral tool plane.
+
+**Expected outputs, failure handling and validation:** Missing rendition blocks package; no actual encoder or Netflix pipeline assumed.
+
+### 03. Editorial approval as durable signal
+
+![Durable-AI-Workflow-Automation-Engine: Editorial approval as durable signal](docs/graphics/netflix/03-editorial-approval-as-durable-signal.svg)
+
+**Concept and step-by-step architecture:** Persist approval state without occupying worker, validate reviewer and unchanged manifest upon signal, then resume only eligible activity.
+
+**Diagram reading guide:** Reviewable package → Exact manifest digest; Exact manifest digest → Persist waiting state; Persist waiting state → Reviewer signal; Reviewer signal → Resume or reject. Arrows represent proposed processing dependencies; conditions and joins follow the workflow above.
+
+**How to adapt the current repository:** Reuse documented HITL signals and checkpoint design; add media version, approval expiry and source rights recheck.
+
+**Expected outputs, failure handling and validation:** Late approval and changed package denied; no duplicate release.
+
+### 04. Media job lease and backpressure
+
+![Durable-AI-Workflow-Automation-Engine: Media job lease and backpressure](docs/graphics/netflix/04-media-job-lease-and-backpressure.svg)
+
+**Concept and step-by-step architecture:** Limit concurrent resource-heavy jobs, claim task with lease, enforce deadline and classify transient failure versus uncertain external effect.
+
+**Diagram reading guide:** Queued asset tasks → Admission budget; Admission budget → Worker lease; Worker lease → Bounded execution; Bounded execution → Commit or retry. Arrows represent proposed processing dependencies; conditions and joins follow the workflow above.
+
+**How to adapt the current repository:** Reuse documented retries and task coordination; add resource-class quotas and fenced result commit if not already present.
+
+**Expected outputs, failure handling and validation:** Test overload and worker expiry; no unbounded retry or measured capacity claim.
+
+### 05. Failed package compensation
+
+![Durable-AI-Workflow-Automation-Engine: Failed package compensation](docs/graphics/netflix/05-failed-package-compensation.svg)
+
+**Concept and step-by-step architecture:** Inspect actual artifact state, identify unreferenced or invalid derived objects, request separate cleanup approval and verify outcome. Do not delete original masters.
+
+**Diagram reading guide:** Failed validation → Inspect committed artifacts; Inspect committed artifacts → Propose cleanup; Propose cleanup → Authorize cleanup; Authorize cleanup → Verify disposition. Arrows represent proposed processing dependencies; conditions and joins follow the workflow above.
+
+**How to adapt the current repository:** Reuse compensation contracts and action policy; add safe derivative-only cleanup tools for a test environment.
+
+**Expected outputs, failure handling and validation:** Unknown reference status blocks cleanup; no automatic deletion of user media.
+
+### 06. Media workflow fault regression
+
+![Durable-AI-Workflow-Automation-Engine: Media workflow fault regression](docs/graphics/netflix/06-media-workflow-fault-regression.svg)
+
+**Concept and step-by-step architecture:** Replay synthetic assets and injected failures, inspect task state, artifact digest and side-effect ledger across restarts.
+
+**Diagram reading guide:** Synthetic manifest → Crash at activity boundary; Synthetic manifest → Approval interruption; Synthetic manifest → Duplicate completion; Crash at activity boundary → Durability report; Approval interruption → Durability report; Duplicate completion → Durability report. Arrows represent proposed processing dependencies; conditions and joins follow the workflow above.
+
+**How to adapt the current repository:** Extend documented test plan with mocked encoding and storage tools, deterministic signals and dependency fixtures.
+
+**Expected outputs, failure handling and validation:** No actual Netflix deployment, throughput or recovery SLA.
+
+Public inspiration: [Netflix Technology Blog](https://netflixtechblog.com/rebuilding-netflix-video-processing-pipeline-with-microservices-4e5e6310e359). The diagrams are independent application proposals, not a reproduction of Netflix's architecture.
