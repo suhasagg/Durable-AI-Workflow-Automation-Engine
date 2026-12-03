@@ -2528,3 +2528,83 @@ A production Durable AI Workflow Automation Engine should obey:
 The defining principle is:
 
 > **Use AI for judgment; use deterministic durable infrastructure for execution semantics.**
+
+## Microsoft / Azure engineering — repository-specific visual gallery
+
+**Azure durable workflow semantics for autonomous agents.** Reuse documented durable execution, workflow/task state, leases, retries, checkpoints, approval and compensation design. Evaluate Azure Durable Functions as a separate orchestration adapter rather than claim compatibility.
+
+Independent proposed adaptations; no claim of live Microsoft integration, internal architecture, certification or measured results.
+
+### 01. Durable workflow control plane
+
+![Durable-AI-Workflow-Automation-Engine: Durable workflow control plane](docs/graphics/microsoft-azure/01-durable-workflow-control-plane.svg)
+
+**Concept and step-by-step workflow:** Separate probabilistic task planning from deterministic durable state. Persist workflow version before dispatch, commit typed result, then advance dependency state.
+
+**Diagram reading guide:** Workflow request → Persist definition and run; Persist definition and run → Schedule task; Schedule task → Commit result; Commit result → Advance workflow. Arrows describe proposed processing/dependencies, with branching semantics explained above.
+
+**How to adapt the current repository:** Use existing workflow/run/task contracts as source of truth; compare proposed Durable Functions or AKS worker implementation without duplicating orchestration authority.
+
+**Expected outputs, failure handling and validation:** Crash after scheduling or result commit must not skip or repeat committed effect.
+
+### 02. Long-running approval state
+
+![Durable-AI-Workflow-Automation-Engine: Long-running approval state](docs/graphics/microsoft-azure/02-long-running-approval-state.svg)
+
+**Concept and step-by-step workflow:** Persist exact proposal and deadline, wait without holding worker, validate reviewer decision and current authority, resume only approved unchanged action.
+
+**Diagram reading guide:** Task proposal → Bind exact digest; Bind exact digest → Persist waiting state; Persist waiting state → Human decision event; Human decision event → Resume or cancel. Arrows describe proposed processing/dependencies, with branching semantics explained above.
+
+**How to adapt the current repository:** Reuse documented approval and checkpoint contracts; map external events to a durable orchestration adapter only with replay-safe handling.
+
+**Expected outputs, failure handling and validation:** Test late decision, cancellation and restart; stale decision denied.
+
+### 03. Worker lease and fencing
+
+![Durable-AI-Workflow-Automation-Engine: Worker lease and fencing](docs/graphics/microsoft-azure/03-worker-lease-and-fencing.svg)
+
+**Concept and step-by-step workflow:** Claim task under lease, pass fencing token to commit boundary and reject stale worker completion after lease transfer. External effects require separate idempotency.
+
+**Diagram reading guide:** Ready task → Lease acquisition; Lease acquisition → Fencing token; Fencing token → Worker attempt; Worker attempt → Conditional commit. Arrows describe proposed processing/dependencies, with branching semantics explained above.
+
+**How to adapt the current repository:** Reuse documented worker coordination and task state; evaluate Azure SQL/PostgreSQL lease implementation or Service Bus worker adapter under explicit semantics.
+
+**Expected outputs, failure handling and validation:** Test expired lease and concurrent workers; only current owner may commit result.
+
+### 04. Compensation decision workflow
+
+![Durable-AI-Workflow-Automation-Engine: Compensation decision workflow](docs/graphics/microsoft-azure/04-compensation-decision-workflow.svg)
+
+**Concept and step-by-step workflow:** Identify actual committed effects, select supported compensation, validate current state and permission, approve and verify. Compensation is new effect, not rollback of time.
+
+**Diagram reading guide:** Failed dependent step → Inspect committed effects; Inspect committed effects → Propose compensation; Propose compensation → Independent approval; Independent approval → Verify result. Arrows describe proposed processing/dependencies, with branching semantics explained above.
+
+**How to adapt the current repository:** Reuse documented Saga/compensation design; add Microsoft connector-specific inverse operations only where supported and safe.
+
+**Expected outputs, failure handling and validation:** Do not compensate unknown effect automatically; test partial completion and rejected compensation.
+
+### 05. Queue backpressure and retry budget
+
+![Durable-AI-Workflow-Automation-Engine: Queue backpressure and retry budget](docs/graphics/microsoft-azure/05-queue-backpressure-and-retry-budget.svg)
+
+**Concept and step-by-step workflow:** Bound queue and concurrency, allocate deadline/retry budget, defer or reject excess work and classify safe retry versus uncertain effect.
+
+**Diagram reading guide:** Queued runs → Admission limit; Admission limit → Worker capacity; Worker capacity → Deadline-aware retry; Deadline-aware retry → Terminal or delayed. Arrows describe proposed processing/dependencies, with branching semantics explained above.
+
+**How to adapt the current repository:** Use existing scheduling/reliability design; evaluate Azure Service Bus queue integration with stable message/task IDs and dead-letter policy.
+
+**Expected outputs, failure handling and validation:** Test overload, duplicate delivery and retry exhaustion; no claimed queue exactly-once guarantee.
+
+### 06. Durability fault-injection plan
+
+![Durable-AI-Workflow-Automation-Engine: Durability fault-injection plan](docs/graphics/microsoft-azure/06-durability-fault-injection-plan.svg)
+
+**Concept and step-by-step workflow:** Inject faults at durable state and external effect boundaries, verify resume, idempotency and audit. Compare current scaffold and proposed hosting separately.
+
+**Diagram reading guide:** Synthetic workflow → Crash before commit; Synthetic workflow → Crash after effect; Synthetic workflow → Approval interruption; Crash before commit → Invariant report; Crash after effect → Invariant report; Approval interruption → Invariant report. Arrows describe proposed processing/dependencies, with branching semantics explained above.
+
+**How to adapt the current repository:** Extend repository's documented test plan with fake Microsoft provider and local fault injection, then staging deployment tests.
+
+**Expected outputs, failure handling and validation:** No production Azure SLA claim; require durable state/effect invariants on tested fixtures.
+
+References: [Azure architecture center](https://learn.microsoft.com/en-us/azure/architecture/) · [Microsoft Graph](https://learn.microsoft.com/en-us/graph/overview) · [Foundry Agent Service](https://learn.microsoft.com/en-us/azure/foundry/agents/overview).
